@@ -1431,7 +1431,7 @@
     <string name="desk_title_images">我的图片</string>
     <string name="desk_title_audio">语音笔记</string>
     <!-- One word, set large in a serif on a card: keep it short -->
-    <string name="desk_word_files">Files</string>
+    <string name="desk_word_files">文件</string>
     <string name="desk_word_pdf">PDF</string>
     <string name="desk_recent">最近</string>
     <string name="desk_chip_pdfs">PDF</string>
@@ -1678,4 +1678,15 @@
     <string name="thoughts_audios">音频</string>
     <string name="settings_reduce_transparency">降低透明度</string>
     <string name="settings_reduce_transparency_detail">页面和列表上方的工具栏保持不透明，背后不做模糊</string>
+
+    <!-- App appearance -->
+    <string name="settings_app_appearance">应用外观</string>
+    <string name="app_style_glass">液态玻璃</string>
+    <string name="app_style_clean">简洁</string>
+    <string name="app_style_glass_detail">默认 · 半透明界面</string>
+    <string name="app_style_clean_detail">不透明界面</string>
+
+    <!-- QR scanner -->
+    <string name="qr_scanner">扫描二维码</string>
+    <string name="qr_scan_prompt">将相机对准二维码</string>
 </resources>
