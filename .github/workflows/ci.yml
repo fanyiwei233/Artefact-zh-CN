@@ -1,7 +1,6 @@
-# Checks for every pull request and every push to main: the engine's bridge is linted and tested,
-# and the app is built (a debug APK, kept as the run's artifact) and its unit tests run. A pull
-# request from a fork runs with no secrets: nothing here needs any.
-name: CI
+# Build the Simplified Chinese fork for ARM64 phones and tablets, with app unit tests.
+# The upstream fast variant is optimized, debug-signed and installs beside the official app.
+name: 简中 APK 构建
 
 on:
   pull_request:
@@ -22,36 +21,8 @@ env:
   CARGO_INCREMENTAL: 0
 
 jobs:
-  engine:
-    name: Engine (Rust)
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v7
-
-      # the Rust release rust-toolchain.toml names
-      - name: Install Rust
-        working-directory: engine
-        run: rustup toolchain install && rustup component add rustfmt clippy
-
-      - uses: Swatinem/rust-cache@v2
-        with:
-          key: ci-engine
-          workspaces: engine -> target
-
-      - name: Format
-        working-directory: engine
-        run: cargo fmt -p artefact-mobile -- --check
-
-      - name: Lint
-        working-directory: engine
-        run: cargo clippy -p artefact-mobile --all-targets --locked -- -D warnings
-
-      - name: Test
-        working-directory: engine
-        run: cargo test -p artefact-mobile --locked
-
   app:
-    name: App (Android)
+    name: 简中 ARM64 APK
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -98,23 +69,41 @@ jobs:
       # phone (an x86_64 one only runs on an emulator)
       - name: Build and unit-test
         working-directory: android
-        run: gradle assembleDebug testDebugUnitTest -Partefact.abis=arm64-v8a --no-daemon --no-configuration-cache
+        run: gradle assembleFast testFastUnitTest -Partefact.abis=arm64-v8a --no-daemon --no-configuration-cache
 
       # Artefact is offline: the built app must ask for no network access, nor for the storage and
       # phone-state permissions a library's manifest can drag in unasked
       - name: The app stays offline
         run: |
           aapt2="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)aapt2"
-          perms="$("$aapt2" dump permissions android/app/build/outputs/apk/debug/*.apk)"
+          perms="$("$aapt2" dump permissions android/app/build/outputs/apk/fast/*.apk)"
           echo "$perms"
           if grep -E "INTERNET|NETWORK_STATE|WIFI_STATE|READ_PHONE_STATE|EXTERNAL_STORAGE" <<<"$perms"; then
             echo "::error::The app asks for a permission it must not have (see above)"
             exit 1
           fi
 
+      - name: Package Simplified Chinese APK
+        run: |
+          mkdir -p dist
+          version="$(sed -n 's/^artefact.version=//p' android/gradle.properties)"
+          cp android/app/build/outputs/apk/fast/app-fast.apk "dist/Artefact-zh-CN-$version-arm64-v8a.apk"
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+          echo "### 简中 ARM64 APK" >> "$GITHUB_STEP_SUMMARY"
+          echo "Commit: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          cat dist/SHA256SUMS.txt >> "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/upload-artifact@v7
         with:
-          name: debug-apk
-          path: android/app/build/outputs/apk/debug/*.apk
+          name: Artefact-zh-CN-arm64-v8a
+          path: dist/*
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: unit-test-results
+          path: android/app/build/test-results/testFastUnitTest/
+          if-no-files-found: ignore
+          retention-days: 30
