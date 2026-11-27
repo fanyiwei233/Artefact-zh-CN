@@ -69,7 +69,7 @@ jobs:
       # phone (an x86_64 one only runs on an emulator)
       - name: Build and unit-test
         working-directory: android
-        run: gradle assembleFast testFastUnitTest -Partefact.abis=arm64-v8a --no-daemon --no-configuration-cache
+        run: gradle :app:assembleFast :app:testDebugUnitTest -Partefact.abis=arm64-v8a --no-daemon --no-configuration-cache
 
       # Artefact is offline: the built app must ask for no network access, nor for the storage and
       # phone-state permissions a library's manifest can drag in unasked
@@ -104,6 +104,7 @@ jobs:
         if: always()
         with:
           name: unit-test-results
-          path: android/app/build/test-results/testFastUnitTest/
+          path: android/app/build/test-results/testDebugUnitTest/
           if-no-files-found: ignore
           retention-days: 30
+
